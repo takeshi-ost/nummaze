@@ -64,3 +64,9 @@ src/main.ts         起動
 - ブラウザ保存、効果音、Undo、アプリ配布用PWA、iOSネイティブ化は未実装。
 - ピンチズームを維持し、操作部に `touch-action: manipulation` を指定してダブルタップによる誤ズームを抑制します。
 - 表示・操作は自動確認していますが、iPhone Safari 実機でのタッチ操作は別途確認が必要です。
+
+## GitHub Pages
+
+`vite.config.ts` で公開先のベースパスを `/nummaze/` に設定しています。`.github/workflows/pages.yml` は `main` への push 時にテスト・ビルドを実行し、`dist/` を GitHub Pages へデプロイします。
+
+有効化にはリポジトリの Settings → Pages で Source を GitHub Actions に設定してください。非公開リポジトリでの利用は対応する GitHub プランが必要です。公開予定URL: https://takeshi-ost.github.io/nummaze/ 。
