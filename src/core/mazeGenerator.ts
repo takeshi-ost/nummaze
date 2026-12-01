@@ -1,6 +1,7 @@
 import { DIRECTIONS, type Maze, type Position, type GameState } from './types';
 import { findPath, indexOf, inside } from './pathfinding';
 import { hashSeed, seededRandom } from './random';
+import { ensureSolvable, type SolvableGame } from './solvability';
 export function generateMaze(width: number, height: number, random: () => number): Maze {
   if (!Number.isInteger(width)||!Number.isInteger(height)||width<3||height<3) throw new Error('Maze dimensions must be integers >= 3');
   const maze: Maze={width,height,cells:Array.from({length:width*height},()=>({walls:{n:true,e:true,s:true,w:true}}))};
@@ -26,6 +27,10 @@ export function generateMaze(width: number, height: number, random: () => number
   return maze;
 }
 export function createGame(seed='nummaze',floor=1,width=7,height=9): GameState {
+  return createGameWithSolution(seed, floor, width, height).state;
+}
+/** Includes a verified sequence of tap destinations for validation/tools. */
+export function createGameWithSolution(seed='nummaze',floor=1,width=7,height=9): SolvableGame {
   const random=seededRandom(`${seed}:${floor}`), maze=generateMaze(width,height,random),start={x:0,y:0};
   const spots:Position[]=[];for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(x||y)spots.push({x,y});
   spots.sort((a,b)=>findPath(maze,start,b).length-findPath(maze,start,a).length);
@@ -39,5 +44,5 @@ export function createGame(seed='nummaze',floor=1,width=7,height=9): GameState {
     const outward=[position,...findPath(maze,position,target)];
     return {id:`enemy-${i}`,position,value:[10,20,35][i]+(floor-1)*5,pattern,cursor:0,route:[...outward,...outward.slice(1,-1).reverse()]};
   });
-  return {maze,seed,floor,turn:0,rng:hashSeed(`${seed}:${floor}:ai`),player:{position:start,value:50},enemies,items,keys:[key],collectedKeys:0,requiredKeys:1,door,path:[],status:'idle',events:['目的地をタップして、経路を確認。']};
+  return ensureSolvable({maze,seed,floor,turn:0,rng:hashSeed(`${seed}:${floor}:ai`),player:{position:start,value:50},enemies,items,keys:[key],collectedKeys:0,requiredKeys:1,door,path:[],status:'idle',events:['目的地をタップして、経路を確認。']});
 }
