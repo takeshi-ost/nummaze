@@ -1,7 +1,7 @@
 import { DIRECTIONS, type Maze, type Position, type GameState } from './types';
 import { findPath, indexOf, inside } from './pathfinding';
 import { hashSeed, seededRandom } from './random';
-import { ensureSolvable, type SolvableGame } from './solvability';
+import { collinear, ensureSolvable, type SolvableGame } from './solvability';
 export function generateMaze(width: number, height: number, random: () => number): Maze {
   if (!Number.isInteger(width)||!Number.isInteger(height)||width<3||height<3) throw new Error('Maze dimensions must be integers >= 3');
   const maze: Maze={width,height,cells:Array.from({length:width*height},()=>({walls:{n:true,e:true,s:true,w:true}}))};
@@ -35,8 +35,10 @@ export function createGameWithSolution(seed='nummaze',floor=1,width=7,height=9):
   const spots:Position[]=[];for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(x||y)spots.push({x,y});
   spots.sort((a,b)=>findPath(maze,start,b).length-findPath(maze,start,a).length);
   const door=spots.shift()!;
-  // Keep the key reachable before the door even if the door lies on a corridor.
-  const key=spots.splice(Math.floor(spots.length*.35),1)[0];
+  // Exclude horizontal, vertical and diagonal straight-line goal layouts.
+  const keyCandidates=spots.filter(p=>!collinear(start,p,door));
+  const key=keyCandidates[Math.floor(keyCandidates.length*.35)];
+  spots.splice(spots.indexOf(key),1);
   for(let i=spots.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
   const items=(['add','multiply','combo'] as const).map((kind,i)=>({id:`item-${i}`,kind,position:spots.shift()!}));
   const enemies=(['patrol','wander','chase'] as const).map((pattern,i)=>{

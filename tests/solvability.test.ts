@@ -30,6 +30,9 @@ test('generated layouts have replayable wins across seeds, dimensions and high f
       for (let i = 0; i < 30; i++) {
         const { state, solution } = createGameWithSolution(`solvable-${i}`, floor, width, height);
         const before = structuredClone(state);
+        const start = state.player.position, key = state.keys[0], door = state.door;
+        assert.notEqual((key.x - start.x) * (door.y - start.y) - (key.y - start.y) * (door.x - start.x), 0,
+          'start, key and door must not lie on one line');
         replay(state, solution);
         assert.deepEqual(state, before, 'verification must not advance the starting state');
         const occupied = [state.player.position, state.door, ...state.keys,
@@ -68,9 +71,32 @@ test('exhausted search uses a safe layout without weakening enemies or mutating 
     const before = structuredClone(initial);
     const { state, solution } = ensureSolvable(initial, 0);
     assert.deepEqual(state.enemies.map(e => [e.value, e.pattern]), initial.enemies.map(e => [e.value, e.pattern]));
-    assert.equal(replay(state, solution).turn, width - 1);
+    assert.equal(replay(state, solution).turn, width + height - 2);
+    assert.notEqual(state.keys[0].y, state.door.y);
+    assert.notEqual(state.keys[0].x, state.door.x);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const cell = state.maze.cells[y * width + x];
+      if (x + 1 < width) assert.equal(cell.walls.e, state.maze.cells[y * width + x + 1].walls.w);
+      if (y + 1 < height) assert.equal(cell.walls.s, state.maze.cells[(y + 1) * width + x].walls.n);
+    }
     assert.deepEqual(initial, before);
     assert.deepEqual(ensureSolvable(initial, 0), { state, solution });
+  }
+});
+
+test('a solvable straight-line layout is rejected, including diagonal alignment', () => {
+  for (const [key, door] of [
+    [{ x: 1, y: 0 }, { x: 2, y: 0 }],
+    [{ x: 0, y: 1 }, { x: 0, y: 2 }],
+    [{ x: 1, y: 1 }, { x: 2, y: 2 }],
+  ]) {
+    const original = createGame('aligned', 1, 3, 3);
+    const straight = { ...original, keys: [key], door,
+      enemies: original.enemies.map(enemy => ({ ...enemy, value: 1 })) };
+    const { state, solution } = ensureSolvable(straight);
+    const k = state.keys[0], d = state.door;
+    assert.notEqual(k.x * d.y - k.y * d.x, 0);
+    replay(state, solution);
   }
 });
 
